@@ -1,5 +1,3 @@
-# CPS5004 - Data Analysis
-# Air Quality and Public Health Analysis
 
 import pandas as pd
 import numpy as np
@@ -7,38 +5,28 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
+from itertools import combinations
 
 print("Air Quality Analysis Programme")
 print("All libraries imported successfully!")
 
-# Load the air quality dataset
 df = pd.read_csv("AirQuality-Health-UK.csv")
 
-# Display the first five rows
 print("\nFirst five rows:")
 print(df.head())
 
-# Check dataset information
 print("\nDataset information:")
 print(df.info())
 
-# Check missing values
 print("\nMissing values:")
 print(df.isnull().sum())
 
-# STEP 7: DATA PREPROCESSING
-
-# Remove duplicate records
 print("\nDuplicate records:", df.duplicated().sum())
 df = df.drop_duplicates()
 
-# Convert Date column into datetime format
 df["Date"] = pd.to_datetime(df["Date"])
-
-# Extract month
 df["Month"] = df["Date"].dt.month
 
-# Extract season from date
 def get_season(month):
     if month in [12, 1, 2]:
         return "Winter"
@@ -51,7 +39,6 @@ def get_season(month):
 
 df["Season"] = df["Month"].apply(get_season)
 
-# Display cleaned dataset
 print("\nData after preprocessing:")
 print(df.head())
 
@@ -60,8 +47,6 @@ print(df.shape)
 
 print("\nDate column type:")
 print(df["Date"].dtype)
-
-# STEP 8: OUTLIER DETECTION USING IQR
 
 columns_to_check = [
     "PM2.5", "NO2", "O3",
@@ -86,21 +71,16 @@ for column in columns_to_check:
 
     print(column, ":", len(outliers), "outliers")
 
-# STEP 9: DATA TRANSFORMATION
-
-# Calculate Pollution Index
 df["Pollution_Index"] = (
     0.4 * df["PM2.5"] +
     0.3 * df["NO2"] +
     0.3 * df["O3"]
 )
 
-# Calculate Hospital Admissions per 100,000 people
 df["Admissions_per_100k"] = (
     df["Hospital_Admissions"] / df["Population"]
 ) * 100000
 
-# Display new variables
 print("\nNew calculated variables:")
 print(df[[
     "City",
@@ -111,23 +91,17 @@ print(df[[
 print("\nPollution Index summary:")
 print(df["Pollution_Index"].describe())
 
-# STEP 10: NORMALISATION AND STANDARDISATION
-
-from sklearn.preprocessing import MinMaxScaler, StandardScaler
-
 columns_to_scale = [
     "Pollution_Index",
     "Temperature",
     "Humidity"
 ]
 
-# Normalisation (values between 0 and 1)
 minmax_scaler = MinMaxScaler()
 df[[col + "_Normalised" for col in columns_to_scale]] = (
     minmax_scaler.fit_transform(df[columns_to_scale])
 )
 
-# Standardisation (mean 0 and standard deviation 1)
 standard_scaler = StandardScaler()
 df[[col + "_Standardised" for col in columns_to_scale]] = (
     standard_scaler.fit_transform(df[columns_to_scale])
@@ -138,10 +112,6 @@ print(df.head())
 
 print("\nScaling completed successfully!")
 
-
-# STEP 11: ONE-HOT ENCODING
-
-# Create a separate encoded dataset
 df_encoded = pd.get_dummies(
     df,
     columns=["City", "Season"],
@@ -154,8 +124,6 @@ print("Encoded dataset shape:", df_encoded.shape)
 
 print("\nEncoded column names:")
 print(df_encoded.columns.tolist())
-
-# STEP 13: DESCRIPTIVE STATISTICS
 
 print("\nDESCRIPTIVE STATISTICS")
 
@@ -177,12 +145,6 @@ for column in columns:
     print("Variance:", df[column].var())
     print("Skewness:", df[column].skew())
 
-# STEP 14: DATA VISUALISATION
-
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-# Graph 1: Pollution Index Histogram
 plt.figure(figsize=(8, 5))
 sns.histplot(df["Pollution_Index"], bins=30, kde=True)
 
@@ -193,7 +155,6 @@ plt.tight_layout()
 plt.savefig("pollution_histogram.png")
 plt.show()
 
-# Graph 2: Hospital Admissions by Season
 plt.figure(figsize=(8, 5))
 
 sns.boxplot(
@@ -212,15 +173,9 @@ plt.show()
 
 print("\nBoth graphs created and saved successfully!")
 
-# STEP 15: T-TEST BETWEEN TWO CITIES
-
-from scipy import stats
-
-# Select pollution data for London and Manchester
 london = df[df["City"] == "London"]["Pollution_Index"]
 manchester = df[df["City"] == "Manchester"]["Pollution_Index"]
 
-# Perform Welch's independent samples t-test
 t_stat, p_value = stats.ttest_ind(
     london,
     manchester,
@@ -237,10 +192,6 @@ if p_value < 0.05:
     print("Result: Significant difference in pollution levels.")
 else:
     print("Result: No significant difference in pollution levels.")
-
-# STEP 16: PAIRWISE T-TESTS BETWEEN SEASONS
-
-from itertools import combinations
 
 print("\nPAIRWISE SEASONAL POLLUTION T-TESTS")
 
@@ -265,8 +216,6 @@ for season1, season2 in combinations(seasons, 2):
     else:
         print("No significant difference")
 
-# STEP 17: PEARSON CORRELATION ANALYSIS
-
 print("\nPEARSON CORRELATION ANALYSIS")
 
 correlation_columns = [
@@ -281,7 +230,6 @@ correlation_matrix = df[correlation_columns].corr(method="pearson")
 print("\nCorrelation Matrix:")
 print(correlation_matrix)
 
-# Create correlation heatmap
 plt.figure(figsize=(8, 6))
 
 sns.heatmap(
@@ -297,7 +245,6 @@ plt.tight_layout()
 plt.savefig("correlation_heatmap.png")
 plt.show()
 
-# Scatterplots: pollutants against hospital admissions
 pollutants = ["PM2.5", "NO2", "O3"]
 
 for pollutant in pollutants:
@@ -319,7 +266,7 @@ for pollutant in pollutants:
     plt.show()
 
 print("\nCorrelation analysis completed successfully!")
-# Save processed datasets
+
 df.to_csv("cleaned_air_quality_data.csv", index=False)
 df_encoded.to_csv("encoded_air_quality_data.csv", index=False)
 
